@@ -1,0 +1,81 @@
+﻿table;attribute;description;type;nullable;key_or_constraint;range;example
+manufacturers;manufacturer_id;Суррогатный идентификатор производителя;integer;NOT NULL;PK pk_manufacturers;> 0;1
+manufacturers;name;Наименование производителя;varchar(150);NOT NULL;"UQ uq_manufacturers_name_country (name, country); CHECK непустая строка";1–150 символов;Фармстандарт
+manufacturers;country;Страна регистрации производителя;varchar(80);NOT NULL;UQ uq_manufacturers_name_country (name, country);1–80 символов;Россия
+manufacturers;inn;ИНН юридического лица;varchar(12);NULL;UQ uq_manufacturers_inn;10–12 цифр или NULL;7700000001
+manufacturers;created_at;Дата и время создания записи;timestamptz;NOT NULL;DEFAULT now();не в будущем;2026-01-10 12:00+03
+categories;category_id;Суррогатный идентификатор категории;integer;NOT NULL;PK pk_categories;> 0;1
+categories;name;Название категории;varchar(100);NOT NULL;"UQ uq_categories_name; CHECK непустая строка";1–100 символов;Антибиотики
+categories;description;Текстовое описание категории;text;NULL;—;произвольный текст;Противомикробные препараты
+categories;requires_special_storage;Требуется ли особый режим хранения;boolean;NOT NULL;DEFAULT false;true / false;false
+medicines;medicine_id;Суррогатный идентификатор лекарства;integer;NOT NULL;PK pk_medicines;> 0;1
+medicines;name;Торговое наименование препарата;varchar(200);NOT NULL;"UQ uq_medicines_name_form_dosage_manufacturer (name, dosage_form, dosage, manufacturer_id); CHECK непустая строка";1–200 символов;Амоксициллин
+medicines;category_id;Ссылка на терапевтическую категорию;integer;NOT NULL;"FK fk_medicines_category → categories; ON DELETE RESTRICT";существующий category_id;1
+medicines;manufacturer_id;Ссылка на производителя;integer;NOT NULL;"FK fk_medicines_manufacturer → manufacturers; ON DELETE RESTRICT";существующий manufacturer_id;1
+medicines;dosage_form;Форма выпуска;varchar(50);NOT NULL;UQ uq_medicines_name_form_dosage_manufacturer;1–50 символов;капсулы
+medicines;dosage;Дозировка;varchar(50);NOT NULL;UQ uq_medicines_name_form_dosage_manufacturer;1–50 символов;500 мг
+medicines;is_prescription;Признак рецептурного отпуска;boolean;NOT NULL;DEFAULT false;true / false;true
+medicines;list_price;Справочная цена каталога, не цена продажи;numeric(12,2);NOT NULL;CHECK chk_medicines_list_price_nonnegative (>= 0);0.00–9 999 999 999.99;320.00
+medicines;min_stock;Минимальный желаемый остаток;integer;NOT NULL;"CHECK chk_medicines_min_stock_nonnegative (>= 0); DEFAULT 0";>= 0;20
+medicines;is_active;Признак актуальности карточки;boolean;NOT NULL;DEFAULT true;true / false;true
+medicines;created_at;Дата и время создания карточки;timestamptz;NOT NULL;DEFAULT now();не в будущем;2026-01-10 12:00+03
+suppliers;supplier_id;Суррогатный идентификатор поставщика;integer;NOT NULL;PK pk_suppliers;> 0;1
+suppliers;name;Наименование поставщика;varchar(150);NOT NULL;"UQ uq_suppliers_name; CHECK непустая строка";1–150 символов;МедСнаб
+suppliers;inn;ИНН поставщика;varchar(12);NULL;UQ uq_suppliers_inn;10–12 цифр или NULL;7800000001
+suppliers;phone;Контактный телефон;varchar(30);NOT NULL;"UQ uq_suppliers_phone; CHECK формат телефона";7–30 символов, цифры, пробелы, +, -, скобки;+7-812-100-20-30
+suppliers;email;Электронная почта;varchar(150);NULL;—;1–150 символов;sales@medsnab.example
+suppliers;is_active;Признак действующего договора;boolean;NOT NULL;DEFAULT true;true / false;true
+suppliers;created_at;Дата и время создания записи;timestamptz;NOT NULL;DEFAULT now();не в будущем;2026-01-10 12:00+03
+batches;batch_id;Суррогатный идентификатор партии;integer;NOT NULL;PK pk_batches;> 0;1
+batches;medicine_id;Ссылка на лекарство;integer;NOT NULL;"FK fk_batches_medicine → medicines; ON DELETE RESTRICT; UQ (medicine_id, batch_number)";существующий medicine_id;1
+batches;supplier_id;Ссылка на поставщика;integer;NOT NULL;"FK fk_batches_supplier → suppliers; ON DELETE RESTRICT";существующий supplier_id;1
+batches;batch_number;Номер партии от производителя;varchar(50);NOT NULL;UQ uq_batches_medicine_number (medicine_id, batch_number);1–50 символов;AMX-2026-01
+batches;manufacture_date;Дата выпуска партии;date;NOT NULL;CHECK chk_batches_expiry_after_manufacture (expiry_date > manufacture_date);раньше expiry_date;2025-11-01
+batches;expiry_date;Срок годности партии;date;NOT NULL;"CHECK chk_batches_expiry_after_manufacture; индекс ix_batches_expiry";позже manufacture_date;2027-11-01
+batches;received_on;Дата приёмки партии на склад;date;NOT NULL;"DEFAULT current_date; CHECK chk_batches_received_before_expiry (<= expiry_date)";<= expiry_date;2025-12-01
+batches;quantity_received;Количество единиц в партии при приёмке;integer;NOT NULL;CHECK chk_batches_quantity_positive (> 0);> 0;100
+batches;purchase_price;Закупочная цена одной единицы;numeric(12,2);NOT NULL;CHECK chk_batches_purchase_price_positive (> 0);> 0.00;210.00
+batches;storage_location;Адрес хранения на складе;varchar(50);NULL;—;1–50 символов;A-01
+customers;customer_id;Суррогатный идентификатор клиента;integer;NOT NULL;PK pk_customers;> 0;1
+customers;full_name;ФИО клиента;varchar(150);NOT NULL;CHECK chk_customers_name_not_blank;1–150 символов;Смирнов Алексей Викторович
+customers;phone;Контактный телефон;varchar(30);NOT NULL;"UQ uq_customers_phone; CHECK формат телефона";7–30 символов;+7-921-100-30-30
+customers;email;Электронная почта;varchar(150);NULL;UQ uq_customers_email;1–150 символов или NULL;smirnov@example.com
+customers;birth_date;Дата рождения;date;NULL;CHECK chk_customers_birth_date (> 1900-01-01);> 1900-01-01 или NULL;1985-04-12
+customers;loyalty_points;Текущий баланс бонусных баллов;integer;NOT NULL;"CHECK chk_customers_loyalty_nonnegative (>= 0); DEFAULT 0";>= 0;120
+customers;created_at;Дата и время регистрации;timestamptz;NOT NULL;DEFAULT now();не в будущем;2026-01-10 12:00+03
+employees;employee_id;Суррогатный идентификатор сотрудника;integer;NOT NULL;PK pk_employees;> 0;1
+employees;full_name;ФИО сотрудника;varchar(150);NOT NULL;CHECK chk_employees_name_not_blank;1–150 символов;Новикова Анна Петровна
+employees;position;Должность;varchar(30);NOT NULL;CHECK chk_employees_position: pharmacist, cashier, manager, storekeeper;одно из 4 значений;pharmacist
+employees;phone;Контактный телефон;varchar(30);NOT NULL;"UQ uq_employees_phone; CHECK формат телефона";7–30 символов;+7-911-300-10-10
+employees;email;Рабочая электронная почта;varchar(150);NULL;UQ uq_employees_email;1–150 символов или NULL;a.novikova@apteka.example
+employees;hired_on;Дата приёма на работу;date;NOT NULL;—;не в будущем;2023-03-01
+employees;is_active;Признак действующего сотрудника;boolean;NOT NULL;DEFAULT true;true / false;true
+prescriptions;prescription_id;Суррогатный идентификатор рецепта;integer;NOT NULL;PK pk_prescriptions;> 0;1
+prescriptions;prescription_number;Номер рецепта;varchar(30);NOT NULL;UQ uq_prescriptions_number;1–30 символов;PN-2026-0001
+prescriptions;customer_id;Ссылка на клиента;integer;NOT NULL;"FK fk_prescriptions_customer → customers; ON DELETE RESTRICT";существующий customer_id;1
+prescriptions;doctor_name;ФИО врача;varchar(150);NOT NULL;—;1–150 символов;Иванова Е.С.
+prescriptions;clinic_name;Название медицинской организации;varchar(150);NULL;—;1–150 символов;Городская поликлиника № 1
+prescriptions;issued_on;Дата выдачи рецепта;date;NOT NULL;CHECK chk_prescriptions_validity (valid_until >= issued_on);<= valid_until;2026-11-10
+prescriptions;valid_until;Дата окончания действия рецепта;date;NOT NULL;CHECK chk_prescriptions_validity;>= issued_on;2026-12-10
+prescriptions;status;Статус рецепта;varchar(20);NOT NULL;"CHECK chk_prescriptions_status: active, used, expired, cancelled; DEFAULT active";одно из 4 значений;active
+prescriptions;created_at;Дата и время создания записи;timestamptz;NOT NULL;DEFAULT now();не в будущем;2026-11-10 09:00+03
+prescription_items;prescription_id;Ссылка на рецепт;integer;NOT NULL;"PK pk_prescription_items; FK fk_prescription_items_prescription → prescriptions; ON DELETE CASCADE";существующий prescription_id;1
+prescription_items;medicine_id;Ссылка на лекарство;integer;NOT NULL;"PK pk_prescription_items; FK fk_prescription_items_medicine → medicines; ON DELETE RESTRICT";существующий medicine_id;1
+prescription_items;quantity;Количество упаковок по рецепту;integer;NOT NULL;"CHECK chk_prescription_items_quantity_positive (> 0); DEFAULT 1";> 0;1
+prescription_items;dosage_instructions;Способ применения;text;NULL;—;произвольный текст;По 1 капсуле 2 раза в день, 7 дней
+sales;sale_id;Суррогатный идентификатор чека;integer;NOT NULL;PK pk_sales;> 0;1
+sales;receipt_number;Номер чека;varchar(30);NOT NULL;UQ uq_sales_receipt_number;1–30 символов;R-2026-0001
+sales;customer_id;"Ссылка на клиента; NULL для анонимной продажи";integer;NULL;"FK fk_sales_customer → customers; ON DELETE SET NULL";существующий customer_id или NULL;1
+sales;employee_id;Ссылка на сотрудника, оформившего чек;integer;NOT NULL;"FK fk_sales_employee → employees; ON DELETE RESTRICT";существующий employee_id;1
+sales;prescription_id;"Ссылка на рецепт; NULL для безрецептурной продажи";integer;NULL;"FK fk_sales_prescription → prescriptions; ON DELETE RESTRICT";существующий prescription_id или NULL;1
+sales;sold_at;Дата и время продажи;timestamptz;NOT NULL;"DEFAULT now(); индекс ix_sales_sold_at";не в будущем;2026-11-20 10:15+03
+sales;payment_method;Способ оплаты;varchar(20);NOT NULL;CHECK chk_sales_payment_method: cash, card, online;одно из 3 значений;card
+sales;status;Статус чека;varchar(20);NOT NULL;"CHECK chk_sales_status: completed, returned, cancelled; DEFAULT completed";одно из 3 значений;completed
+sales;created_at;Дата и время создания записи;timestamptz;NOT NULL;DEFAULT now();не в будущем;2026-11-20 10:15+03
+sale_items;sale_item_id;Суррогатный идентификатор позиции;integer;NOT NULL;PK pk_sale_items;> 0;1
+sale_items;sale_id;Ссылка на чек;integer;NOT NULL;"FK fk_sale_items_sale → sales; ON DELETE CASCADE; UQ (sale_id, batch_id)";существующий sale_id;1
+sale_items;batch_id;Ссылка на партию;integer;NOT NULL;"FK fk_sale_items_batch → batches; ON DELETE RESTRICT; UQ (sale_id, batch_id)";существующий batch_id;1
+sale_items;quantity;Количество единиц в позиции;integer;NOT NULL;CHECK chk_sale_items_quantity_positive (> 0);> 0;1
+sale_items;unit_price;Цена продажи одной единицы на момент продажи;numeric(12,2);NOT NULL;CHECK chk_sale_items_unit_price_positive (> 0);> 0.00;320.00
+sale_items;discount_percent;Скидка на позицию, %;numeric(5,2);NOT NULL;"CHECK chk_sale_items_discount_range (0–100); DEFAULT 0";0.00–100.00;0.00
+sale_items;line_total;Сумма позиции с учётом скидки;numeric(14,2);GENERATED;GENERATED ALWAYS AS (round(quantity * unit_price * (1 - discount_percent / 100.0), 2)) STORED;>= 0.00;320.00
